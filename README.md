@@ -4,6 +4,7 @@
 
 - Сайт: https://anatomikperq.github.io/outfit/
 - Политика конфиденциальности: https://anatomikperq.github.io/outfit/privacy.html
+- Пользовательское соглашение: https://anatomikperq.github.io/outfit/terms.html
 
 OUTFIT — неофициальное приложение для подбора сетов скинов по цвету и бюджету. Оно не связано с Axlebolt и не одобрено ею. Названия предметов и их изображения принадлежат правообладателям.
 
