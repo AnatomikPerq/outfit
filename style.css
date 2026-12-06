@@ -141,8 +141,10 @@ main:focus{outline:0}
 .horizon img{width:36px;height:36px;border-radius:50%}
 .horizon b{font-weight:650;display:block}
 .horizon small{display:block;color:var(--fg3);font-size:var(--t-xs)}
+/* Age rating (AGE_RATING in preferences.js): a quiet outlined chip, not a badge. */
+.age-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;min-height:24px;padding:0 6px;border:1px solid var(--line-input);border-radius:var(--r-chip);color:var(--fg2);font-size:var(--t-xs);font-weight:650;line-height:1;font-variant-numeric:tabular-nums}
 .footer-links{display:flex;flex-wrap:wrap;gap:0 var(--sp-4)}
-.footer-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--fg2)}
+.footer-links a,.footer-links button{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--fg2)}
 
 /* ---------- controls ---------- */
 .button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;padding:0 18px;border-radius:var(--r-s);border:1px solid transparent;font-weight:600;font-size:var(--t-md);line-height:1.2;text-align:center}
@@ -508,7 +510,8 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--err)}
 .contact-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-3)}
 .contact-list li:nth-child(-n+2){grid-column:1/-1}
 .contact-list .button{margin:0;width:100%}
-.version{font-size:var(--t-sm);color:var(--fg3)}
+.doc-links{display:flex;flex-wrap:wrap;gap:0 var(--sp-4)}
+.version{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-3);font-size:var(--t-sm);color:var(--fg3)}
 .install{grid-template-columns:56px minmax(0,1fr);gap:var(--sp-4);align-items:start}
 .install>img{width:56px;height:56px}
 .install ol{margin-top:var(--sp-3);padding-left:20px;color:var(--fg2)}
@@ -657,6 +660,35 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
 .catalog-tabs{max-width:420px;margin:calc(var(--sp-2) * -1) 0 var(--sp-4)}
 .detail-actions.single{grid-template-columns:minmax(0,1fr)}
 
+/* ---------- «Что нового» ---------- */
+/* A narrow dialog: version chip, heading, this version's lines; older versions quieter below; «Понятно» stays on
+   screen in a sticky footer like the item sheet's actions. */
+.news{padding:var(--sp-5) var(--sp-4) 0}
+.news-chip{display:inline-flex;align-items:center;min-height:24px;margin-bottom:var(--sp-2);padding:0 8px;border-radius:var(--r-chip);background:rgb(255 255 255 / .1);box-shadow:var(--edge);color:var(--fg2);font-size:var(--t-xs);font-weight:650;font-variant-numeric:tabular-nums}
+.news-list{margin-top:var(--sp-3);padding-left:20px;line-height:1.6}
+.news-list li+li{margin-top:var(--sp-2)}
+.news-list li::marker{color:var(--accent-text)}
+/* Opened without a tap, the dialog puts focus on its heading: no ring on a control nobody reached for. */
+.news h2:focus{outline:none}
+.news-older{margin-top:var(--sp-5);padding-top:var(--sp-4);box-shadow:0 -1px 0 var(--line);color:var(--fg3);font-size:var(--t-sm);line-height:1.55}
+.news-older h3{font-size:var(--t-sm);font-weight:650;color:var(--fg2)}
+.news-entry{margin-top:var(--sp-3)}
+.news-entry h4{margin:0;font-weight:600;color:var(--fg2);font-variant-numeric:tabular-nums}
+.news-entry ul{margin-top:var(--sp-1);padding-left:18px}
+.news-entry li+li{margin-top:2px}
+.news-actions{position:sticky;bottom:0;z-index:2;display:grid;margin:var(--sp-5) calc(var(--sp-4) * -1) 0;padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom,0px));background:var(--solid-2);box-shadow:0 -1px 0 var(--line)}
+
+/* ---------- update notice ---------- */
+/* «Вышла версия X» (Android app only): the toast's glass, but it stays until closed, so it sits 12 px above the
+   dock instead of over the content top, and the body keeps room for it (--update-h is its height, set in app.js). */
+.update-note{position:fixed;left:12px;right:12px;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px));z-index:19;display:flex;align-items:center;gap:var(--sp-2);max-width:520px;min-height:56px;margin:0 auto;padding:6px 6px 6px var(--sp-4);border-radius:var(--r-l);border:var(--pane-border);background:rgb(30 37 46 / .95);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float),var(--edge);font-size:.9375rem;line-height:1.35}
+.update-note[hidden]{display:none}
+.update-note p{flex:1;min-width:0;padding:6px 0;overflow-wrap:anywhere}
+.update-note .button{flex:none}
+body.has-update{padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px) + var(--update-h,56px) + 8px)}
+.typing .update-note{display:none}
+body.typing.has-update{padding-bottom:0}
+
 /* ---------- phones only ---------- */
 /* Under 360 px: template chips in one column, the banner placeholder drops its size line, and «Мои сеты» in the
    header keeps its icon while the label stays for screen readers only. */
@@ -670,6 +702,7 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
   .tabbar{left:8px;right:8px;padding:0 4px}
   .tabbar::before{left:4px;width:calc((100% - 8px) / 4)}
   .tabbar span{padding:0;letter-spacing:-.02em}
+  .update-note{left:8px;right:8px}
 }
 
 /* ---------- tablet and up ---------- */
@@ -734,6 +767,11 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
   .contact-list{display:flex;flex-wrap:wrap}
   .contact-list .button{width:auto}
   .install>img{width:64px;height:64px}
+  .news{padding:var(--sp-6) var(--sp-6) 0}
+  .news-actions{margin:var(--sp-5) calc(var(--sp-6) * -1) 0;padding:var(--sp-4) var(--sp-6)}
+  /* No dock from 721 px: the notice sits in the bottom right corner, clear of the centred content column's actions. */
+  .update-note{left:auto;right:24px;bottom:24px;width:max-content;max-width:min(440px,calc(100% - 48px))}
+  body.has-update{padding-bottom:calc(var(--update-h,56px) + 32px)}
 }
 
 /* ---------- desktop ---------- */
@@ -751,8 +789,8 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
   .item-grid.rail{grid-auto-columns:calc((100% - 60px) / 6)}
   .page-catalog .item-grid,.page-saved .item-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
   .picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .footer{grid-template-columns:auto 1fr;align-items:center}
-  .footer-links{justify-content:flex-end}
+  /* The footer stays stacked (brand row, then one row of links): with «Что нового» and «Соглашение» the links no
+     longer fit beside the brand at 1280 px, and a lone link wrapped under the row looked broken. */
   /* Builder: work column (showroom, slots, settings) and a sticky 360 px side column (summary and note). */
   .studio{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"head head" "stage side" "slots side" "settings side";gap:var(--sp-5) var(--sp-6);align-items:start}
   .studio-head{grid-area:head;grid-template-columns:auto minmax(200px,1fr) minmax(260px,auto) auto}
@@ -780,7 +818,7 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
   /* --s3 under the video meta line (--fg3) measured 4.1:1; a white wash keeps it at 6:1. */
   .video-row:hover{background:rgb(255 255 255 / .08)}
   .acc-place:hover{border-color:var(--fg2)}
-  .button.tertiary:hover,.link-quiet:hover,.back-link:hover,.saved-link:hover,.topnav a:hover,.footer-links a:hover{color:var(--fg)}
+  .button.tertiary:hover,.link-quiet:hover,.back-link:hover,.saved-link:hover,.topnav a:hover,.footer-links a:hover,.footer-links button:hover{color:var(--fg)}
   .button.tertiary:hover span,.link-quiet:hover{text-decoration:underline;text-underline-offset:3px}
   .item-card:hover,.set-card:hover,.saved-card:hover,.more-card:hover{border-color:rgb(255 255 255 / .2)}
   .item-card:hover .item-image,.slot-art:hover .item-image{transform:scale(1.06)}
@@ -801,6 +839,7 @@ dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-
   .item-card:active,.slot-art:active,.slot-row-pick:active,.video-row:active{transform:scale(.985)}
   .toast{transition:opacity var(--d-2) var(--ease-out),transform var(--d-2) var(--ease-out),visibility 0s linear var(--d-2)}
   .toast.visible{transition-delay:0s}
+  .update-note:not([hidden]){animation:rise-in var(--d-2) var(--ease-out) both}
   .meter i{transition:transform 300ms var(--ease-out)}
   .ad-link{transition:opacity 300ms linear}
   .item-image{animation:skin-in var(--d-2) var(--ease-out) both}
