@@ -280,7 +280,7 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--err)}
 .showcase-img.is-on{opacity:1}
 .showcase-info{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-3)}
 .showcase-text{display:grid;gap:2px;min-width:0}
-.showcase-text b{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.showcase-text b{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em;overflow-wrap:anywhere;text-wrap:balance}
 .showcase-text span{font-size:var(--t-xs);color:var(--fg3)}
 .showcase-info .button{flex:none}
 /* Ticks: one per skin, 44 px tall to tap, 3 px to look at. The lit one fills while its skin is on screen. */
@@ -969,3 +969,89 @@ body:has(.privacy-bar){padding-bottom:0}
 .under{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 footer .footer>a{color:var(--fg2);min-height:44px;display:inline-flex;align-items:center}
 @media (min-width:721px){.readable{padding:var(--sp-6)}.page-heading h1{font-size:var(--t-3xl)}}
+
+/* ---------- «Скин + наклейки» (craft) ---------- */
+/* The bench is the hero: the skin on its own light, its measured colors as a big strip, then the five places
+   (the builder's .acc-place tiles, stretched to fill one row). Phones: bench, total and actions, options. */
+.craft{display:grid;gap:var(--sp-3)}
+.craft>.page-head{margin-bottom:0}
+.craft.is-empty{display:block}
+.craft.is-empty>.page-head{margin-bottom:var(--sp-5)}
+.craft-bench,.craft-summary,.craft-options{border:var(--pane-border);box-shadow:var(--edge);border-radius:var(--r-l);background:var(--s1)}
+.craft-bench{display:grid;gap:10px;min-width:0;padding:0 var(--sp-4) var(--sp-4);overflow:hidden}
+.craft-art{position:relative;isolation:isolate;display:grid;place-items:center;height:min(25vh,260px);margin:0 calc(var(--sp-4) * -1);background:rgb(255 255 255 / .04)}
+.craft-art::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(82% 96% at 50% 108%,var(--tint,#6e717b),transparent 72%);opacity:.38;pointer-events:none}
+.craft-art .item-image{width:88%;height:88%;max-width:520px;object-fit:contain;filter:drop-shadow(0 12px 10px rgb(0 0 0 / .45))}
+.craft-bench>.rarity-bar{margin:-10px calc(var(--sp-4) * -1) 0}
+.craft-id{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--sp-2);min-width:0}
+.craft-id-text{display:grid;gap:2px;min-width:0}
+.craft-id h2{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.craft-meta{font-size:var(--t-xs);color:var(--fg3)}
+.craft-price{font:600 var(--t-sm)/1.35 var(--font-display);font-variant-numeric:tabular-nums}
+.craft-id .button{flex:none;margin:-4px -8px 0 0}
+.craft-bench>.chips-lg{height:40px}
+.craft-places{grid-template-columns:repeat(4,minmax(0,1fr)) 1px minmax(0,1fr);gap:4px 8px}
+.craft-places .acc-place{min-height:52px}
+.craft-places .acc-place:disabled{opacity:.55}
+.craft-places .acc-place.is-charm .acc-lock{top:10%;right:10%}
+.craft-summary{display:grid;gap:6px;padding:14px var(--sp-4) var(--sp-4)}
+.craft-summary>.button.primary{margin-top:var(--sp-1)}
+.craft-run{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1) var(--sp-2)}
+.craft-run>.button.secondary{margin-left:auto;padding:0 14px}
+.craft-run>.button.tertiary:first-child{margin-left:calc(var(--sp-2) * -1)}
+.craft-run>.button.tertiary{padding:0 6px}
+/* Phones and the narrow tablet column: the three actions stay on one row; the quiet ones lose their icons first. */
+@media (max-width:439px),(min-width:721px) and (max-width:1080px){.craft-run>.button.tertiary svg{display:none}.craft-run{gap:0 var(--sp-1)}}
+@media (max-width:379px){.craft-places{gap:4px 5px}}
+.craft-side{display:grid;gap:var(--sp-4);min-width:0}
+.craft-options{display:grid;gap:var(--sp-3);padding:var(--sp-4)}
+.craft-options h2{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em}
+.craft .acc-status{min-height:0}
+/* Home rail card: the skin on its light, the compact craft summary, the name, «N G со скином». The placeholder
+   has the same rows at the same heights, so the rail does not move when the data arrives. */
+.craft-card{display:flex;flex-direction:column;width:100%;height:100%;min-width:0;border-radius:var(--r-l);overflow:hidden;background:var(--s1);border:var(--pane-border);box-shadow:var(--edge);color:var(--fg)}
+.craft-card-body{display:grid;gap:6px;padding:10px 12px 12px}
+.craft-mini{display:flex;align-items:center;gap:4px;height:30px;min-width:0}
+.craft-thumb{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:var(--r-chip);overflow:hidden;background:rgb(255 255 255 / .06);border:1px solid rgb(255 255 255 / .12)}
+.craft-thumb::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(80% 80% at 50% 100%,var(--tint,#6e717b),transparent 75%);opacity:.5}
+.craft-thumb.is-charm{border-radius:50%;margin-left:4px}
+.craft-thumb .item-image{width:100%;height:100%;object-fit:cover}
+.craft-thumb .image-label{display:none}
+.craft-times{font-size:var(--t-xs);font-weight:650;color:var(--fg2);font-variant-numeric:tabular-nums}
+.craft-card-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:2.5em;font:650 var(--t-sm)/1.25 var(--font-display);overflow-wrap:anywhere}
+/* One line always: the figure never wraps, so the placeholder and the filled card share a height. */
+.craft-card-price{min-height:1.4em;font-size:var(--t-sm);line-height:1.4;color:var(--fg2);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.craft-card-price b{font-weight:650;color:var(--fg);white-space:nowrap}
+.craft-card.is-ghost .craft-mini i{width:30px;height:30px;border-radius:var(--r-chip);background:rgb(255 255 255 / .06)}
+.craft-card.is-ghost .craft-card-name,.craft-card.is-ghost .craft-card-price{border-radius:4px;background:rgb(255 255 255 / .05)}
+.craft-card.is-ghost .craft-card-name{width:80%}
+.craft-card.is-ghost .craft-card-price{width:55%}
+/* Item sheet: «Наклейки к скину» for firearms. */
+.craft-open{margin-top:var(--sp-4)}
+/* Catalog: a quiet link next to the kind switch, only where it fits beside it. */
+.catalog-switch{display:flex;align-items:center;gap:var(--sp-3);margin:calc(var(--sp-2) * -1) 0 var(--sp-4)}
+.catalog-switch .catalog-tabs{flex:1 1 auto;margin:0}
+.catalog-craft{display:none;white-space:nowrap}
+@media (min-width:600px){.catalog-craft{display:inline-flex}}
+@media (min-width:721px){
+  .craft{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:var(--sp-5)}
+  .craft-art{height:min(34vh,260px)}
+  .craft-bench{gap:var(--sp-3)}
+  .craft-bench>.rarity-bar{margin-top:calc(var(--sp-3) * -1)}
+  .craft>.page-head{grid-column:1/-1}
+  .craft-bench{position:sticky;top:calc(var(--header) + 8px)}
+  .craft-options .acc-controls{grid-template-columns:minmax(0,1fr)}
+  .craft-bench>.chips-lg{height:56px}
+}
+@media (min-width:1081px){.craft{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+@media (hover:hover) and (pointer:fine){
+  .craft-card:hover{border-color:rgb(255 255 255 / .2)}
+  .craft-card:hover .item-art .item-image{transform:scale(1.06)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .craft-card{transition:transform var(--d-1) var(--ease-out),border-color var(--d-2) var(--ease-out)}
+  .craft-card:active{transform:scale(.985)}
+  .craft-rail.arrive>li{animation:fade-in var(--d-2) var(--ease-out) both}
+  /* After «Подобрать наклейки» the five places deal in one after another. */
+  .craft-places.reveal .acc-place{animation:deal-in 520ms cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+}
