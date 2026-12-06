@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b10">
+<meta name="description" content="OUTFIT — приложение для Android: сеты скинов по цвету и бюджету. Неофициальное приложение от Horizon Organization.">
+<title>OUTFIT — сеты скинов по цвету и бюджету</title>
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="stylesheet" href="style.css">
+<style>
+/* Page-only layout. Tokens, glass, chips, buttons and the page light come from the app's style.css. */
+.lp{display:grid;gap:var(--sp-6);padding:var(--sp-6) 0 var(--sp-7)}
+.lp-lead{display:grid;gap:var(--sp-5);align-items:center}
+.lp-eyebrow{color:var(--fg3);font-size:var(--t-sm)}
+.lp h1{margin-top:var(--sp-2);font:700 clamp(1.95rem,7.4vw,3.3rem)/1.08 var(--font-display);letter-spacing:-.03em;text-wrap:balance}
+.lp-text{margin-top:var(--sp-4);max-width:46ch;color:var(--fg2);font-size:1.0625rem;line-height:1.55}
+.lp-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);margin-top:var(--sp-5)}
+.lp-soon{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:48px;padding:0 var(--sp-4);border-radius:var(--r-s);background:var(--s2);box-shadow:var(--edge);color:var(--fg);font-weight:600}
+.lp-soon::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgb(255 104 72 / .2)}
+.lp-art{position:relative;margin:0;padding:var(--sp-4) var(--sp-4) var(--sp-4);border-radius:var(--r-l);background:var(--s1);border:var(--pane-border);box-shadow:var(--edge);overflow:hidden;isolation:isolate}
+.lp-art::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(86% 78% at 50% 44%,var(--tint),transparent 72%);opacity:.34}
+.lp-art img{display:block;width:100%;height:auto;margin:-7% 0 -4%;transform:rotate(-6deg);filter:drop-shadow(0 20px 16px rgb(0 0 0 / .5))}
+.lp-art figcaption{display:flex;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-3);color:var(--fg2);font-size:var(--t-sm)}
+.lp-art figcaption b{color:var(--fg);font-weight:650}
+.lp-points{display:grid;gap:var(--sp-3);margin:0;padding:0;list-style:none}
+.lp-points li{padding:var(--sp-4);border-radius:var(--r-l);background:var(--s1);border:var(--pane-border);box-shadow:var(--edge)}
+.lp-points b{display:block;font:650 var(--t-md)/1.25 var(--font-display);letter-spacing:-.01em}
+.lp-points span{display:block;margin-top:var(--sp-2);color:var(--fg2);line-height:1.5}
+.lp-note{max-width:70ch;color:var(--fg3);font-size:var(--t-sm);line-height:1.55}
+.lp-links{display:flex;flex-wrap:wrap;gap:0 var(--sp-4)}
+.lp-links a{display:inline-flex;align-items:center;min-height:44px;color:var(--fg2)}
+@media (hover:hover){.lp-links a:hover,footer .footer>a:hover{color:var(--fg)}}
+@media (min-width:640px){.lp-points{grid-template-columns:1fr 1fr}}
+@media (min-width:960px){
+  .lp{gap:var(--sp-7);padding-top:var(--sp-8)}
+  .lp-lead{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:var(--sp-7)}
+  .lp-points{grid-template-columns:repeat(4,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .lp-art img{animation:lp-float 7s ease-in-out infinite}
+  @keyframes lp-float{0%,100%{transform:rotate(-6deg) translateY(0)}50%{transform:rotate(-5deg) translateY(-6px)}}
+}
+</style>
+</head>
+<body>
+<div id="aura" aria-hidden="true"><i class="on" style="--a1:rgb(78 217 203 / .26);--a2:rgb(255 104 72 / .24);--a3:rgb(47 95 150 / .4)"></i><i></i></div>
+<header class="privacy-bar">
+  <div class="shell top">
+    <a class="brand" href="./"><img src="icon-192.png" alt=""><b>OUTFIT</b></a>
+    <a class="button ghost" href="privacy.html">Конфиденциальность</a>
+  </div>
+</header>
+<main class="shell lp">
+  <section class="lp-lead">
+    <div>
+      <p class="lp-eyebrow">Приложение для Android</p>
+      <h1>Сеты скинов по цвету и бюджету</h1>
+      <p class="lp-text">Выбери цвета за T и CT, укажи бюджет в голде — OUTFIT подберёт нож, перчатки и оружие, которые сочетаются между собой.</p>
+      <div class="lp-actions">
+        <span class="lp-soon">Скоро в RuStore и Google Play</span>
+        <a class="button secondary" href="privacy.html">Политика конфиденциальности</a>
+      </div>
+    </div>
+    <figure class="lp-art" style="--tint:#4ed9cb">
+      <img src="media/hero/51006.webp" width="1200" height="600" alt="Снайперская винтовка AWM Sport V2">
+      <div class="chips chips-lg" role="img" aria-label="Палитра: бирюзовый, белый, чёрный">
+        <i style="--c:#4ed9cb;flex-grow:3"><b class="ink">Бирюзовый</b></i>
+        <i style="--c:#eef0f4;flex-grow:2"><b class="ink">Белый</b></i>
+        <i class="dark" style="--c:#292b30"><b class="paper">Чёрный</b></i>
+      </div>
+      <figcaption><b>AWM Sport V2</b><span>палитра сета</span></figcaption>
+    </figure>
+  </section>
+
+  <ul class="lp-points">
+    <li><b>Палитра</b><span>Свои цвета за каждую сторону или готовая палитра.</span></li>
+    <li><b>Бюджет</b><span>Сет в пределах суммы в голде. Цены обновляются.</span></li>
+    <li><b>Готовые сеты</b><span>Десятки сетов с разбором цветов. Любой можно взять за основу.</span></li>
+    <li><b>Без аккаунта</b><span>Регистрации нет. Доступ к игровому аккаунту не нужен.</span></li>
+  </ul>
+
+  <p class="lp-note">OUTFIT — неофициальное приложение. Оно не связано с Axlebolt и не одобрено ею. Названия предметов и их изображения принадлежат правообладателям.</p>
+
+  <nav class="lp-links" aria-label="Контакты">
+    <a href="https://t.me/teamhorizonso2" target="_blank" rel="noopener noreferrer">Telegram</a>
+    <a href="https://vk.ru/teamhorizonso2" target="_blank" rel="noopener noreferrer">ВКонтакте</a>
+    <a href="privacy.html">Конфиденциальность</a>
+  </nav>
+</main>
+<footer><div class="shell footer"><div class="horizon"><img src="media/horizon.webp" alt=""><span>Horizon Organization</span></div><a href="mailto:hznorgso2@gmail.com">hznorgso2@gmail.com</a></div></footer>
+</body>
+</html>

@@ -1,0 +1,932 @@
+/* OUTFIT 0.10, «витрина»: glass panes lit by the colors on screen. Tokens and rules: docs/DESIGN.md (that file wins). */
+
+/* ---------- fonts (OFL, local, see fonts/OFL.txt) ---------- */
+@font-face{font-family:"Unbounded";src:url("fonts/unbounded-cyrillic.woff2") format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Unbounded";src:url("fonts/unbounded-latin.woff2") format("woff2");font-weight:200 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Onest";src:url("fonts/onest-cyrillic.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Onest";src:url("fonts/onest-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ---------- tokens ---------- */
+:root{
+  color-scheme:dark;
+  /* Night steel under glass. Panes are translucent, so the page light (#aura) shows through them.
+     Shipped as plain rgb()/hex: custom properties cannot fall back and older Android WebViews lack oklch(). */
+  --bg:#080b10;
+  --s1:rgb(24 30 38 / .6);
+  --s2:rgb(48 56 66 / .55);
+  --s3:rgb(70 79 91 / .7);
+  /* Opaque twins for places where content scrolls underneath without a blur. */
+  --solid-1:#131920;
+  --solid-2:#1a2129;
+  --solid-3:#252d36;
+  --line:rgb(255 255 255 / .09);
+  --line-input:rgb(255 255 255 / .42);
+  --edge:inset 0 1px 0 rgb(255 255 255 / .1);
+  --pane-border:1px solid rgb(255 255 255 / .07);
+  --blur:blur(22px) saturate(1.5);
+  --fg:#f4f2ee;
+  --fg2:#c3c9cf;
+  --fg3:#a4abb2;
+  --ink:#14191e;
+  --accent:#ff6848;
+  --accent-hi:#ff855f;
+  --accent-lo:#e4583a;
+  --accent-text:#fda482;
+  --accent-fg:#22110d;
+  --ok:#73d4ac;
+  --warn:#f5c66d;
+  --err:#f68482;
+  --font-display:"Unbounded","Segoe UI",sans-serif;
+  --font-text:"Onest","Segoe UI",sans-serif;
+  /* type: major third 1.25, base 16 */
+  --t-xs:.8125rem;--t-sm:.875rem;--t-md:1rem;--t-lg:1.25rem;--t-xl:1.5625rem;--t-2xl:1.953rem;--t-3xl:2.441rem;
+  /* space: 4 px base */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;--sp-8:64px;
+  /* radius: chips stay crisp, controls are soft, panes are softer */
+  --r-chip:6px;--r-s:10px;--r-l:18px;
+  --float:0 24px 60px rgb(0 0 0 / .55);
+  --glow:0 10px 26px -10px rgb(255 104 72 / .7);
+  --d-1:120ms;--d-2:180ms;--d-3:240ms;--d-4:420ms;
+  --ease-out:cubic-bezier(.23,1,.32,1);--ease-sheet:cubic-bezier(.32,.72,0,1);--ease-exit:cubic-bezier(.4,0,1,1);--ease-spring:cubic-bezier(.3,1.4,.4,1);
+  /* --tabbar is the room the floating dock needs: 62 px dock, 10 px under it, 12 px above. */
+  --gutter:16px;--tabbar:84px;--header:56px;
+}
+
+/* ---------- base ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{overflow-x:clip;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:calc(var(--header) + 8px);scroll-padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px) + 8px)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:400 var(--t-md)/1.5 var(--font-text);-webkit-tap-highlight-color:transparent;padding-bottom:calc(var(--tabbar) + env(safe-area-inset-bottom,0px))}
+/* Mobile Chromium widens the layout viewport (zooms the page out) to fit art that overhangs it, even with clip on
+   html, which reaches the viewport as hidden. Clipping on body cuts the overhang off before it counts; clip makes
+   no scroll container, so the sticky header keeps working. */
+body{overflow-x:clip}
+::selection{background:rgb(255 104 72 / .38);color:var(--fg)}
+a,button,input,select,textarea{font:inherit;color:inherit}
+a{text-decoration:none}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3,p,figure,ul,ol{margin:0}
+img{display:block;max-width:100%}
+svg{flex:none}
+i{font-style:normal}
+p,li{text-wrap:pretty}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+/* Programmatic focus targets (headings, result lists) take focus to move the reading position, not to show a ring. */
+[tabindex="-1"]:focus{outline:0}
+.sr,.skip:not(:focus){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip:focus{position:fixed;top:8px;left:8px;z-index:40;padding:12px 16px;background:var(--s3);border-radius:var(--r-s)}
+.shell{width:min(1240px,calc(100% - var(--gutter) * 2));margin-left:auto;margin-right:auto}
+
+/* ---------- aura: the page light ---------- */
+/* Fixed behind everything. Two layers hold three pools of color each (main, support, accent of what is on
+   screen) and crossfade, see stage.js. Without JS the first layer shows the house colors. */
+#aura{position:fixed;top:0;right:0;bottom:0;left:0;z-index:-1;overflow:hidden;background:var(--bg);pointer-events:none}
+#aura i{position:absolute;top:-18%;right:-18%;bottom:-18%;left:-18%;opacity:0;
+  --a1:rgb(47 95 150 / .38);--a2:rgb(255 104 72 / .3);--a3:rgb(28 85 96 / .42);
+  background:
+    radial-gradient(62% 46% at 84% 16%,var(--a1),transparent 72%),
+    radial-gradient(58% 44% at 8% 56%,var(--a2),transparent 72%),
+    radial-gradient(56% 42% at 78% 96%,var(--a3),transparent 72%)}
+#aura i.on{opacity:1}
+/* Fine grain keeps the gradients from banding on cheap panels. */
+#aura::after{content:"";position:absolute;top:0;right:0;bottom:0;left:0;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- glass panes ---------- */
+/* A pane is a dark translucent fill, a hairline and a light top edge. No backdrop blur on panes: the aura is
+   already soft, and a blur per card is too heavy for a list of 32. Blur is kept for the chrome (header, dock,
+   sheets, toast), where content scrolls underneath. */
+.set-card,.item-card,.slot,.stage,.summary,.note,.settings,.saved-card,.video-row,.empty,.readable,.slot-row,.slot-run,.more-card{border:var(--pane-border);box-shadow:var(--edge)}
+/* Skins stand in their own light: a glow in the skin's main color from under the art. */
+.item-art,.slot-art,.set-visual,.detail-art,.saved-thumbs span,.stage{position:relative;isolation:isolate}
+.item-art::before,.slot-art::before,.set-visual::before,.detail-art::before,.saved-thumbs span::before,.stage::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(82% 96% at 50% 108%,var(--tint,#6e717b),transparent 72%);opacity:.38;pointer-events:none}
+main.shell{padding-top:var(--sp-4);padding-bottom:var(--sp-7);min-height:60vh}
+main:focus{outline:0}
+.boot{padding:var(--sp-7) 0;color:var(--fg2)}
+.boot-error{display:grid;justify-items:start;gap:var(--sp-3);padding:var(--sp-7) 0}
+.boot-error h1{font:700 var(--t-xl)/1.2 var(--font-display)}
+.boot-error p{color:var(--fg2);max-width:52ch}
+.small{font-size:var(--t-sm);color:var(--fg3)}
+.link{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.link.solo{display:inline-flex;align-items:center;min-height:44px}
+.link-quiet{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-1);color:var(--fg2);font-weight:600;font-size:var(--t-sm)}
+.price{font-family:var(--font-display);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* ---------- header, navigation, footer ---------- */
+/* Header .74 and dock .8: with a white chip scrolled under them, --fg2 and --fg3 labels keep 4.5:1 (at .62/.68 they fell to 3.4). */
+#site-header{position:sticky;top:0;z-index:20;background:rgb(9 13 18 / .74);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 1px 0 var(--line)}
+.bar{height:var(--header);display:flex;align-items:center;gap:var(--sp-3)}
+.brand{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-right:auto}
+.brand img{width:32px;height:32px}
+.brand b{font:800 1.25rem/1 var(--font-display);letter-spacing:-.03em;transform:skewX(-9deg);display:inline-block}
+.topnav{display:none}
+.bar-tools{display:flex;align-items:center;gap:var(--sp-1)}
+.saved-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;white-space:nowrap;border-radius:var(--r-s);color:var(--fg2);font-weight:600;font-size:var(--t-sm)}
+.saved-link[aria-current=page]{color:var(--fg);background:rgb(255 255 255 / .1);box-shadow:var(--edge)}
+/* A floating glass dock. The lit pill under the active tab slides: --tab is the tab index, set in app.js. */
+.tabbar{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:62px;max-width:520px;margin-left:auto;margin-right:auto;padding:0 6px;border-radius:22px;border:var(--pane-border);background:rgb(14 19 26 / .8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),0 14px 34px rgb(0 0 0 / .5)}
+.tabbar::before{content:"";position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px) / 4);border-radius:16px;background:rgb(255 255 255 / .1);box-shadow:var(--edge);transform:translateX(calc(var(--tab,0) * 100%))}
+.tabbar.no-tab::before{opacity:0}
+/* Before the first render (loading line, start-up error) the dock has no tabs yet: an empty glass bar with a pill. */
+.tabbar:empty{display:none}
+/* Labels are 13 px from 360 px wide; on 320 px screens 12 px, the most «Конструктор» fits into an 80 px tab. */
+.tabbar a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;color:var(--fg3);font-size:clamp(12px,3.6vw,13px);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+.tabbar span{max-width:100%;padding:0 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabbar a[aria-current=page]{color:var(--fg)}
+.tabbar a[aria-current=page] svg{color:var(--accent)}
+.tabbar a{border-radius:16px}
+.tabbar a:focus-visible{outline-offset:-6px}
+.typing .tabbar{display:none}
+.typing{padding-bottom:0}
+.footer{padding:var(--sp-5) 0 var(--sp-6);display:grid;gap:var(--sp-4);color:var(--fg3);font-size:var(--t-sm);box-shadow:0 -1px 0 var(--line)}
+.horizon{display:flex;align-items:center;gap:var(--sp-3);color:var(--fg)}
+.horizon img{width:36px;height:36px;border-radius:50%}
+.horizon b{font-weight:650;display:block}
+.horizon small{display:block;color:var(--fg3);font-size:var(--t-xs)}
+.footer-links{display:flex;flex-wrap:wrap;gap:0 var(--sp-4)}
+.footer-links a{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--fg2)}
+
+/* ---------- controls ---------- */
+.button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:48px;padding:0 18px;border-radius:var(--r-s);border:1px solid transparent;font-weight:600;font-size:var(--t-md);line-height:1.2;text-align:center}
+.button.primary{background:var(--accent);color:var(--accent-fg);box-shadow:var(--glow)}
+.button.primary:active:not(:disabled){background:var(--accent-lo);box-shadow:none}
+.button.secondary{background:rgb(255 255 255 / .08);border-color:rgb(255 255 255 / .2);color:var(--fg);box-shadow:var(--edge)}
+.button.secondary:active:not(:disabled){background:rgb(255 255 255 / .16)}
+.button.secondary.on{border-color:var(--ok);color:var(--fg)}
+.button.secondary.on svg{color:var(--ok)}
+.button.secondary.done svg{color:var(--ok)}
+.button.tertiary{min-height:44px;padding:0 var(--sp-2);color:var(--fg2)}
+.button.small{min-height:44px;padding:0 14px;font-size:var(--t-sm)}
+.button.wide{width:100%}
+.button:disabled{opacity:.45;cursor:default}
+.button[aria-busy=true]{cursor:progress;opacity:.8}
+.icon-button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;border-radius:var(--r-s);border:1px solid rgb(255 255 255 / .14);background:rgb(255 255 255 / .05);color:var(--fg2)}
+.icon-button.quiet{border-color:transparent;background:none}
+.icon-button:active:not(:disabled){background:rgb(255 255 255 / .16)}
+.icon-button.on{color:var(--accent-text);border-color:var(--accent-text)}
+.icon-button:disabled,.icon-button[aria-disabled=true]{opacity:.35;cursor:default}
+.field{display:grid;gap:6px;min-width:0}
+.field-label{font-size:var(--t-sm);font-weight:500;color:var(--fg2)}
+/* Text-like controls listed by type (no :not(a,b) list: Chromium before 88 drops the whole rule), and low
+   specificity so .search-field and .gold-field paddings still win. */
+input[type=text],input[type=search],input[type=number],input:not([type]),select,textarea{width:100%;min-width:0;min-height:48px;padding:0 12px;border:1px solid var(--line-input);border-radius:var(--r-s);background:var(--s2);color:var(--fg);font-size:var(--t-md)}
+textarea{padding:12px;min-height:104px;resize:vertical;line-height:1.4;word-break:break-all;font-size:var(--t-sm)}
+select{-webkit-appearance:none;appearance:none;padding-right:36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23b8bfc5' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{color:var(--fg3)}
+input[aria-invalid=true],textarea[aria-invalid=true]{border-color:var(--err)}
+.field-error{color:var(--err);font-size:var(--t-sm)}
+.field-error[hidden]{display:none}
+.hint{font-size:var(--t-xs);color:var(--fg3)}
+.gold-field{position:relative;display:block}
+.gold-field input{padding-right:40px;font-variant-numeric:tabular-nums}
+.gold-field b{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 var(--t-sm) var(--font-display);color:var(--fg3);pointer-events:none}
+.search-field{position:relative;display:flex;align-items:center;min-width:0}
+.search-field>svg{position:absolute;left:12px;color:var(--fg3);pointer-events:none}
+.search-field input{padding-left:42px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:calc(var(--r-s) + 4px);background:rgb(0 0 0 / .32);border:1px solid var(--line-input)}
+.seg button{min-height:44px;padding:0 10px;border-radius:var(--r-s);color:var(--fg2);font-weight:600;font-size:var(--t-sm);line-height:1.2}
+.seg button[aria-pressed=true]{background:rgb(255 255 255 / .15);color:var(--fg);box-shadow:var(--edge),inset 0 -2px 0 var(--accent)}
+.choice-row{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.choice{position:relative;display:inline-flex}
+.choice input{position:absolute;top:0;left:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.choice span{display:inline-flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;border-radius:var(--r-s);border:1px solid var(--line-input);background:var(--s2);color:var(--fg2);font-size:var(--t-sm);font-weight:600;line-height:1.2}
+/* Chosen: --s3 fill, light text and a 2 px light edge (fill, weight of the edge and text all change, not only color). */
+.choice input:checked+span{background:rgb(255 255 255 / .16);color:var(--fg);border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.choice input:focus-visible+span{outline:2px solid var(--accent-text);outline-offset:2px}
+.check{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--fg);cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--accent);flex:none}
+
+/* ---------- paint chips: the signature ---------- */
+.chips{display:flex;gap:2px;width:100%;border-radius:var(--r-chip);overflow:hidden}
+.chips i{display:flex;align-items:flex-end;flex:1 1 0;min-width:0;background:var(--c)}
+.chips i.void{background:transparent;box-shadow:inset 0 0 0 1px var(--line-input)}
+/* Near-black chips (Чёрный is 1.2:1 on the steel surfaces) get a hairline in the control-border color. */
+.chips i.dark,.paint.dark,.paint-chip.dark{box-shadow:inset 0 0 0 1px var(--line-input)}
+.chips-sm{height:6px;gap:1px}
+.chips-md{height:10px}
+.chips-lg{height:56px}
+.chips-lg i{position:relative;container-type:inline-size}
+/* Paint under glass: a soft highlight across the top of the big chips. */
+.chips-lg i::after,.paint::after{content:"";position:absolute;top:0;right:0;left:0;height:46%;background:linear-gradient(180deg,rgb(255 255 255 / .2),rgb(255 255 255 / 0));pointer-events:none}
+.chips-lg i.void::after,.paint.void::after{display:none}
+.chips-lg b{position:relative;z-index:1}
+@container (max-width:78px){.chips-lg i b{display:none}}
+/* Without container queries (Chromium before 105) the narrow accent chip drops its label on phones. */
+@supports not (container-type:inline-size){@media (max-width:720px){.chips-lg i:nth-child(3) b{display:none}}}
+.chips-lg b{display:block;max-width:100%;padding:6px 8px;font-size:var(--t-xs);font-weight:650;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ink{color:var(--ink)}
+.paper{color:var(--fg)}
+.void{color:var(--fg2)}
+
+/* ---------- page structure ---------- */
+.page-head{margin:var(--sp-2) 0 var(--sp-5)}
+/* Wide Unbounded titles break long Russian words with a hyphen (lang="ru"); anywhere stays as the fallback. */
+.page-head h1{font:700 var(--t-2xl)/1.15 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.page-head>p{margin-top:var(--sp-2);color:var(--fg2);max-width:60ch}
+.page-tools{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
+.page-tools>.button{flex:1 1 auto}
+.back-link{display:inline-flex;align-items:center;gap:4px;min-height:44px;margin-top:var(--sp-1);color:var(--fg2);font-weight:600}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:var(--sp-3);flex-wrap:wrap}
+.section-head h2{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em}
+.section-head .link-quiet{padding:0}
+.section-head .count{font:500 var(--t-sm) var(--font-text);color:var(--fg3);letter-spacing:0}
+.block{margin-top:var(--sp-7)}
+.empty{display:grid;justify-items:start;gap:var(--sp-4);padding:var(--sp-5);border-radius:var(--r-l);background:var(--s1)}
+.empty p{color:var(--fg2);max-width:52ch}
+.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.filters .search-field{grid-column:1/-1}
+.page-search{margin-bottom:var(--sp-4);max-width:520px}
+.result-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-2)}
+.result-row .result-count{margin:0}
+.result-count{margin:var(--sp-1) 0 var(--sp-3);font-size:var(--t-sm);color:var(--fg3)}
+.paging{display:flex;align-items:center;justify-content:center;gap:var(--sp-3);margin:var(--sp-5) 0 0;color:var(--fg2);font-variant-numeric:tabular-nums}
+
+/* ---------- sponsor slot ---------- */
+/* One creative size for advertisers: 1200 x 400 (3:1). The empty slot is the same size, a glass frame with
+   crop marks, so a screenshot shows exactly where and how big the banner will be. */
+.ad{margin:0 0 var(--sp-5)}
+.ad-frame{position:relative;display:block;aspect-ratio:3/1;border-radius:var(--r-l);overflow:hidden;background:var(--s1);border:var(--pane-border);box-shadow:var(--edge)}
+.ad-empty .ad-frame{display:grid;align-content:center;justify-items:center;gap:2px;padding:var(--sp-2) 30px;text-align:center;border:1px dashed rgb(255 255 255 / .22);background:linear-gradient(135deg,rgb(255 255 255 / .07),rgb(255 255 255 / .02))}
+.crop{position:absolute;width:14px;height:14px;border:0 solid var(--fg3)}
+.crop.tl{top:10px;left:10px;border-top-width:2px;border-left-width:2px}
+.crop.tr{top:10px;right:10px;border-top-width:2px;border-right-width:2px}
+.crop.bl{bottom:10px;left:10px;border-bottom-width:2px;border-left-width:2px}
+.crop.br{bottom:10px;right:10px;border-bottom-width:2px;border-right-width:2px}
+.ad-title{font:650 clamp(.8125rem,3.7vw,1.5625rem)/1.2 var(--font-display);letter-spacing:-.01em;color:var(--fg)}
+.ad-size{font-size:var(--t-xs);color:var(--fg3)}
+.ad-contact{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-8px;font-size:var(--t-sm);font-weight:600}
+.ad-link{position:absolute;top:0;right:0;bottom:0;left:0;opacity:0}
+.ad-link.is-active{opacity:1}
+.ad-link img{width:100%;height:100%;object-fit:cover}
+.ad-label{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:var(--r-chip);background:rgb(8 11 16 / .78);color:var(--fg);font-size:12px;font-weight:600;pointer-events:none}
+.ad-meta{margin-top:6px;font-size:12px;color:var(--fg3)}
+
+/* ---------- home hero: a showcase that changes skins ---------- */
+/* One skin at a time lies across paint chips in its own colors; the chips, the caption and the page light
+   change with it (stage.js). Order on phones: headline, showcase, actions, so the buttons sit near the thumb. */
+.hero{display:grid;gap:var(--sp-4)}
+.hero-copy h1{font:750 clamp(1.75rem,7.4vw,3.8rem)/1.06 var(--font-display);letter-spacing:-.02em;text-wrap:balance}
+.hero-copy p{margin-top:var(--sp-3);color:var(--fg2);font-size:1.0625rem;max-width:36ch}
+.actions{display:grid;gap:var(--sp-2)}
+.showcase{position:relative;min-width:0}
+.showcase-stage{position:relative;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.showcase-bench{padding-top:19%}
+.showcase-bench .chips{height:auto;aspect-ratio:5/2;border-radius:var(--r-l);box-shadow:0 22px 44px -20px rgb(0 0 0 / .8)}
+.showcase-bench .chips b{padding:10px 14px}
+.showcase-art{position:absolute;top:0;left:-2%;display:block;width:104%;aspect-ratio:2/1;border-radius:var(--r-l)}
+.showcase-art:focus-visible{outline-offset:-6px}
+.showcase-float{position:absolute;top:0;right:0;bottom:0;left:0;display:block}
+.showcase-img{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;object-fit:contain;opacity:0;transform:rotate(-6deg);filter:drop-shadow(0 20px 16px rgb(0 0 0 / .5));pointer-events:none}
+.showcase-img.is-on{opacity:1}
+.showcase-info{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-3)}
+.showcase-text{display:grid;gap:2px;min-width:0}
+.showcase-text b{font:650 var(--t-lg)/1.2 var(--font-display);letter-spacing:-.01em;overflow-wrap:anywhere}
+.showcase-text span{font-size:var(--t-xs);color:var(--fg3)}
+.showcase-info .button{flex:none}
+/* Ticks: one per skin, 44 px tall to tap, 3 px to look at. The lit one fills while its skin is on screen. */
+.showcase-ticks{display:flex;align-items:center;gap:4px;margin-top:var(--sp-1)}
+.tick{display:flex;align-items:center;flex:1 1 0;min-width:0;height:44px}
+.tick i{position:relative;display:block;width:100%;height:3px;border-radius:2px;overflow:hidden;background:rgb(255 255 255 / .2)}
+.tick b{position:absolute;top:0;right:0;bottom:0;left:0;background:var(--fg);transform:scaleX(0);transform-origin:left center}
+.tick[aria-current=true] b{transform:scaleX(1)}
+.tick:focus-visible{outline-offset:-8px}
+.showcase-toggle{margin-left:var(--sp-1);margin-right:-10px}
+
+/* ---------- ready sets ---------- */
+.set-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-4)}
+/* The rail bleeds to the screen edges; padding and scroll-padding equal the gutter, so a snapped card lines up with the grid. */
+.set-grid.rail,.item-grid.rail{grid-template-columns:none;grid-auto-flow:column;gap:var(--sp-3);overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;scrollbar-width:none;padding:6px var(--gutter) 12px;margin:-6px calc(var(--gutter) * -1) -12px;scroll-padding-inline:var(--gutter)}
+.rail::-webkit-scrollbar{display:none}
+.rail>*{scroll-snap-align:start}
+.set-grid.rail{grid-auto-columns:82%}
+.item-grid.rail{grid-auto-columns:46%}
+/* The last cell of the catalog rail leads to the full catalog. */
+.more-card{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;width:100%;min-height:100%;padding:var(--sp-4);border-radius:var(--r-l);background:linear-gradient(160deg,rgb(255 104 72 / .2),rgb(255 255 255 / .04) 62%);text-align:left}
+.more-card svg{margin-bottom:auto;color:var(--accent-text)}
+.more-card b{font:650 var(--t-md)/1.2 var(--font-display)}
+.more-card span{font-size:var(--t-xs);color:var(--fg2)}
+.rail-controls{display:flex;align-items:center;gap:var(--sp-1)}
+.rail-controls .icon-button{display:none}
+.rail-position{margin-top:var(--sp-2);text-align:right;font-size:var(--t-xs);color:var(--fg3);font-variant-numeric:tabular-nums}
+.set-card{display:flex;flex-direction:column;min-width:0;border-radius:var(--r-l);overflow:hidden;background:var(--s1)}
+.set-visual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);height:148px;padding:var(--sp-3);background:rgb(255 255 255 / .03)}
+.set-card.show-third .set-visual{grid-template-columns:repeat(3,minmax(0,1fr))}
+.set-art{display:grid;place-items:center;min-width:0}
+.set-art .item-image{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 8px rgb(0 0 0 / .4))}
+.set-art.third{display:none}
+.show-third .set-art.third{display:grid}
+.set-art .image-label{font-size:var(--t-xs)}
+.set-card>.chips{border-radius:0}
+.set-body{display:flex;flex-direction:column;gap:var(--sp-2);flex:1;padding:var(--sp-4)}
+.set-title{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3)}
+.set-title h3{font-size:1.125rem;font-weight:650;line-height:1.25}
+.set-title .price{font-size:var(--t-sm)}
+.set-meta{font-size:var(--t-xs);color:var(--fg3)}
+.set-desc{font-size:var(--t-sm);color:var(--fg2)}
+/* In a rail the card is a teaser: the description and the source line live on the «Готовые сеты» page. */
+.rail .set-desc,.rail .set-source{display:none}
+.set-items{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.set-items li>span,.set-item-toggle{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px;border-radius:var(--r-s);border:1px solid rgb(255 255 255 / .12);background:rgb(255 255 255 / .04);font-size:var(--t-xs);color:var(--fg2);text-align:left}
+.set-item-toggle{border-style:dashed;border-color:var(--line-input)}
+.set-item-toggle svg{color:var(--fg3)}
+.set-item-toggle[aria-pressed=true]{border-style:solid;border-color:var(--fg2);color:var(--fg)}
+.set-item-toggle[aria-pressed=true] svg{color:var(--fg)}
+/* The button is always the last thing in the card, so it sits at the same height in every card of a row. */
+.set-foot{display:flex;margin-top:auto;padding-top:var(--sp-2)}
+.set-source{display:flex;flex-wrap:wrap;gap:2px var(--sp-3);font-size:var(--t-xs);color:var(--fg3)}
+.set-source a{color:var(--fg2);text-decoration:underline;text-decoration-color:var(--line-input);text-underline-offset:3px;min-height:32px;display:inline-flex;align-items:center}
+@media (pointer:coarse){.set-item-toggle,.set-source a{min-height:44px}}
+
+/* ---------- item cards ---------- */
+.item-grid{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.item-grid>li{min-width:0;display:flex}
+.item-card{display:flex;flex-direction:column;width:100%;min-width:0;text-align:left;border-radius:var(--r-l);overflow:hidden;background:var(--s1)}
+.item-art{display:grid;place-items:center;aspect-ratio:16/10;background:rgb(255 255 255 / .03)}
+.item-art .item-image{width:88%;height:88%;object-fit:contain}
+/* The rarity bar glows in the rarity color, like the game's inventory. */
+.rarity-bar{position:relative;z-index:1;display:block;height:3px;flex:none;background:var(--rarity);box-shadow:0 0 16px -1px var(--rarity)}
+.item-body{display:flex;flex-direction:column;gap:4px;flex:1;padding:10px 12px 12px}
+/* The rarity label is the non-color cue for the rarity bar, so it wraps instead of truncating. */
+.item-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--sp-2);font-size:var(--t-xs);line-height:1.35;color:var(--fg3)}
+.item-meta span{min-width:0;overflow-wrap:anywhere}
+.item-name{font-size:.9375rem;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.item-foot{display:grid;gap:6px;margin-top:auto;padding-top:6px}
+.item-foot .price{font:500 var(--t-sm) var(--font-text);color:var(--fg2);font-variant-numeric:tabular-nums}
+.st{color:#e9af4d}
+.owned-tag{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);font-weight:600;color:var(--ok)}
+.image-label.unavailable{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;max-width:100%;padding:var(--sp-2);text-align:center;font-size:var(--t-xs);line-height:1.25;color:var(--fg3);overflow-wrap:anywhere}
+.image-label small{font-size:12px}
+
+/* ---------- builder ---------- */
+/* DOM order is the phone order: head, showroom, summary and note, slots, settings. */
+.studio{display:flex;flex-direction:column;gap:var(--sp-4)}
+.studio-side{display:contents}
+.studio-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--sp-3)}
+.studio-title{grid-column:1/-1}
+.studio-title h1{font:700 var(--t-2xl)/1.15 var(--font-display);letter-spacing:-.02em}
+.studio-actions .tertiary span{white-space:nowrap}
+.linked{font-size:var(--t-xs);color:var(--fg3);margin-top:2px}
+.studio-actions{display:flex;align-items:center;gap:var(--sp-1)}
+.studio-actions .button.secondary{min-height:48px;padding:0 14px;font-size:var(--t-sm)}
+.name-field{grid-column:1;grid-row:2}
+.studio-actions{grid-column:2;grid-row:2}
+.side-seg{grid-column:1/-1}
+.side-seg button{min-height:52px;display:flex;align-items:center;justify-content:center;gap:10px}
+.side-seg b{font:700 1.125rem/1 var(--font-display)}
+.side-seg span{font-weight:500;color:var(--fg2)}
+.side-seg [aria-pressed=true] span{color:var(--fg)}
+/* Showroom. Phones: the first skin (usually the knife) gets the full width, the other two share a row below,
+   so a three-skin set reads as a payoff and not as three thumbnails. Hero and showroom art tilt -6 degrees. */
+.stage{display:flex;flex-direction:column;border-radius:var(--r-l);overflow:hidden;background:var(--s1)}
+.stage::before{background:radial-gradient(90% 80% at 50% 62%,var(--tint,#6e717b),transparent 74%);opacity:.3}
+.stage-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:var(--sp-2) var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3)}
+.stage-items.count-1{grid-template-columns:minmax(0,1fr)}
+.stage-items.count-3 .stage-item:first-child{grid-column:1/-1}
+.stage-item{display:grid;justify-items:center;gap:var(--sp-2);min-width:0}
+.stage-item .item-image{width:100%;height:104px;object-fit:contain;transform:rotate(-6deg);filter:drop-shadow(0 12px 10px rgb(0 0 0 / .45))}
+.stage-items.count-3 .stage-item:first-child .item-image,.stage-items.count-1 .item-image{height:148px;width:92%}
+.stage-items.count-2 .item-image{height:128px}
+.stage-item figcaption{max-width:100%;font-size:var(--t-xs);color:var(--fg);text-align:center;line-height:1.25;overflow-wrap:anywhere}
+.stage-empty{display:grid;place-content:center;justify-items:center;gap:6px;min-height:184px;padding:var(--sp-5);text-align:center}
+.stage-empty b{font:650 var(--t-lg)/1.2 var(--font-display)}
+.stage-empty p{color:var(--fg2);max-width:30ch}
+.stage>.chips{height:44px;border-radius:0}
+.summary{display:grid;gap:var(--sp-2);padding:var(--sp-4);border-radius:var(--r-l);background:var(--s1)}
+#summary-body{display:grid;gap:var(--sp-2)}
+.sum-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
+.sum-label{font-size:var(--t-sm);font-weight:600;color:var(--fg2)}
+.sum-scope{font-size:var(--t-xs);color:var(--fg3)}
+.sum-total{font:650 2rem/1.1 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.sum-total small{display:block;margin-top:4px;font:500 var(--t-sm)/1.3 var(--font-text);letter-spacing:0;color:var(--warn)}
+.meter{height:6px;border-radius:3px;overflow:hidden;background:rgb(255 255 255 / .12)}
+.meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,var(--fg3),var(--fg));transform-origin:left center}
+.meter.over i{background:var(--err)}
+.sum-detail{font-size:var(--t-sm);color:var(--fg2)}
+.sum-detail .over{display:inline-flex;align-items:center;gap:6px;color:var(--err);font-weight:600}
+.sum-extra{font-size:var(--t-xs);color:var(--fg3)}
+.summary>.button.primary{margin-top:var(--sp-2)}
+.note{display:flex;gap:var(--sp-3);padding:14px var(--sp-4);border-radius:var(--r-l);background:var(--s1)}
+.note>svg{margin-top:2px;color:var(--fg2)}
+.note-error>svg{color:var(--err)}
+.note-list{margin-top:4px;font-size:var(--t-xs);color:var(--fg3)}
+.note-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-3)}
+.note-actions .button{min-height:44px;font-size:var(--t-sm);padding:0 14px}
+.slots-head{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--sp-3)}
+.slots-head h2{font:650 var(--t-lg)/1.2 var(--font-display)}
+.slots-count{font-size:var(--t-sm);color:var(--fg3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slots-head .button{margin-left:auto}
+.slot-group h3{margin:var(--sp-5) 0 0;font-size:.9375rem;font-weight:600;color:var(--fg2)}
+.slot-group:first-of-type h3{margin-top:var(--sp-3)}
+.slot-grid{list-style:none;padding:0;margin-top:var(--sp-3);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.slot{display:flex;flex-direction:column;min-width:0;border-radius:var(--r-l);overflow:hidden;background:var(--s1)}
+.slot.is-locked{box-shadow:inset 0 0 0 1px var(--accent-text)}
+.slot-art{display:grid;place-items:center;width:100%;aspect-ratio:16/10;background:rgb(255 255 255 / .03)}
+.slot-art .item-image{width:86%;height:86%;object-fit:contain}
+.slot-body{display:flex;flex-direction:column;gap:3px;flex:1;padding:10px 12px 2px;min-width:0}
+.slot-label{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-xs);color:var(--fg3)}
+.slot-label svg{color:var(--accent-text)}
+.slot-name{font-size:.9375rem;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.slot-price{font-size:var(--t-xs);color:var(--fg2);font-variant-numeric:tabular-nums}
+.slot-price.own{color:var(--ok)}
+.match{display:flex;align-items:center;gap:6px;margin-top:2px;font-size:var(--t-xs);color:var(--fg2);line-height:1.3}
+.match-outside{color:var(--warn)}
+.match-glyph{display:inline-flex;gap:1px;width:22px;height:8px;flex:none}
+.match-glyph i{flex:3;background:var(--line-input)}
+.match-glyph i:nth-child(2){flex:2}
+.match-glyph i:nth-child(3){flex:1}
+.match-glyph i.on{background:var(--fg)}
+.slot-actions{display:flex;justify-content:space-between;gap:2px;padding:4px 6px 6px}
+.slot-actions .icon-button{border-color:transparent;flex:1;max-width:56px}
+.slot-actions .icon-button.on{border-color:transparent}
+/* Empty slots: one compact row each (pick + quick pick); a run of more than three collapses into one line. */
+.slot-rows{list-style:none;padding:0;margin-top:var(--sp-2);display:grid;gap:var(--sp-1)}
+.slot-grid+.slot-rows{margin-top:var(--sp-2)}
+.slot-row{display:flex;align-items:center;gap:var(--sp-1);min-width:0;padding-right:4px;border-radius:var(--r-s);background:var(--s1)}
+.slot-row-pick{display:flex;align-items:center;gap:var(--sp-3);flex:1;min-width:0;min-height:52px;padding:6px 12px;border-radius:var(--r-s);text-align:left}
+.slot-row-text{display:grid;gap:2px;flex:1;min-width:0}
+.slot-row-label{font-weight:600;line-height:1.25;color:var(--fg2);overflow-wrap:anywhere}
+.slot-row-miss{display:inline-flex;align-items:center;gap:6px;font-size:var(--t-xs);color:var(--warn)}
+.slot-row-cta{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:var(--t-sm);font-weight:600;color:var(--fg)}
+.slot-row-cta svg{color:var(--fg2)}
+.slot-row .icon-button{border-color:transparent}
+.slot-run{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2) var(--sp-3);padding:10px 12px;border-radius:var(--r-s);background:var(--s1)}
+.slot-run p{flex:1 1 14rem;min-width:0;font-size:var(--t-sm);color:var(--fg2)}
+.slot-run p span{color:var(--fg3)}
+.slot-run-actions{display:flex;flex-wrap:wrap;gap:var(--sp-1)}
+.slot-run-toggle{display:flex;justify-content:flex-end}
+.settings{display:grid;gap:var(--sp-5);padding:var(--sp-4);border-radius:var(--r-l);background:var(--s1);scroll-margin-top:calc(var(--header) + 8px)}
+.settings h2{font:650 var(--t-lg)/1.2 var(--font-display)}
+.group{display:grid;align-content:start;gap:var(--sp-3);min-width:0;margin:0;padding:0;border:0}
+.group+.group{padding-top:var(--sp-5);border-top:1px solid var(--line)}
+.group legend{float:left;width:100%;padding:0;margin:0;font-weight:650;font-size:var(--t-md)}
+.group legend+*{clear:both}
+.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.subpanel{display:grid;gap:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-s);background:var(--s2)}
+.check-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-3)}
+.check-grid .check{gap:10px;font-size:var(--t-sm);line-height:1.25}
+.palette-edit{display:flex;gap:2px;height:76px;border-radius:var(--r-s);overflow:hidden}
+.paint{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:1px;flex:1 1 0;min-width:80px;padding:8px;background:var(--c);text-align:left;line-height:1.2}
+.paint.void{background:var(--s2);box-shadow:inset 0 0 0 1px var(--line-input)}
+.paint small{font-size:12px;font-weight:500;opacity:.85}
+.paint b{max-width:100%;font-size:var(--t-xs);font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A white ring with an ink lining reads on every chip color, from Белый to Чёрный. */
+.paint:focus-visible,.paint-chip:focus-visible{outline:2px solid var(--fg);outline-offset:-2px;box-shadow:inset 0 0 0 4px var(--ink)}
+.presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2)}
+.preset{display:grid;gap:8px;min-height:44px;padding:10px 12px;border-radius:var(--r-s);background:var(--s2);text-align:left;font-size:var(--t-xs);color:var(--fg2)}
+.preset:active{background:var(--s3)}
+.inline-notice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--sp-2) 10px;align-items:start;padding:var(--sp-3);border-radius:var(--r-s);background:var(--s2)}
+.inline-notice svg{margin-top:2px;color:var(--fg2)}
+.inline-notice p{font-size:var(--t-sm)}
+.inline-notice .button{grid-column:2;justify-self:start}
+.save-row{display:flex;flex-wrap:wrap;gap:var(--sp-2);padding-top:var(--sp-5);border-top:1px solid var(--line)}
+.save-row .button.secondary{flex:1 1 auto}
+
+/* ---------- my sets ---------- */
+.file-button{position:relative;overflow:hidden}
+.file-button input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.file-button:focus-within{outline:2px solid var(--accent-text);outline-offset:2px}
+.saved-list{list-style:none;padding:0;display:grid;gap:var(--sp-3)}
+.saved-card{display:flex;flex-direction:column;gap:var(--sp-4);padding:var(--sp-4);border-radius:var(--r-l);background:var(--s1);min-width:0}
+.saved-palettes{display:grid;gap:6px}
+.saved-palette{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:var(--sp-2)}
+.saved-palette b{font:650 var(--t-xs)/1 var(--font-display);color:var(--fg2)}
+.saved-main h3{font-size:1.125rem;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.saved-main p{margin-top:4px;font-size:var(--t-sm);color:var(--fg3)}
+.saved-thumbs{display:flex;gap:6px;margin-top:var(--sp-3)}
+.saved-thumbs span{display:grid;place-items:center;width:72px;aspect-ratio:16/10;border-radius:var(--r-s);overflow:hidden;background:rgb(255 255 255 / .05)}
+.saved-thumbs .item-image{width:88%;height:88%;object-fit:contain}
+.saved-thumbs .image-label{display:none}
+/* «Открыть» takes the rest of the row; the four tools are one group, so if space runs out (320 px) they move
+   to the next line together and the trash can never wraps alone. */
+.saved-actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:auto}
+.saved-actions>.button{flex:1 0 auto;min-height:44px;padding:0 14px}
+.saved-tools{display:flex;gap:var(--sp-1);margin-left:auto}
+
+/* ---------- sources, install, video ---------- */
+.prose{display:grid;gap:var(--sp-6);max-width:66ch}
+.prose h2{font:650 var(--t-lg)/1.25 var(--font-display);letter-spacing:-.01em}
+.prose p{margin-top:var(--sp-2);color:var(--fg2)}
+.prose .button{margin-top:var(--sp-3)}
+.contact-list{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin-top:var(--sp-3)}
+.contact-list li:nth-child(-n+2){grid-column:1/-1}
+.contact-list .button{margin:0;width:100%}
+.version{font-size:var(--t-sm);color:var(--fg3)}
+.install{grid-template-columns:56px minmax(0,1fr);gap:var(--sp-4);align-items:start}
+.install>img{width:56px;height:56px}
+.install ol{margin-top:var(--sp-3);padding-left:20px;color:var(--fg2)}
+.install li+li{margin-top:6px}
+/* Each row is one link to the video. */
+.video-list{list-style:none;padding:0;display:grid;gap:var(--sp-2)}
+.video-list>li{display:flex;min-width:0}
+.video-row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:64px;padding:12px var(--sp-4);border-radius:var(--r-l);background:var(--s1)}
+.video-text{display:grid;gap:2px;flex:1;min-width:0}
+.video-row h3{font-size:var(--t-md);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.video-meta{font-size:var(--t-xs);color:var(--fg3)}
+.video-go{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:var(--t-xs);font-weight:600;color:var(--fg2)}
+.video-row:active{background:var(--s2)}
+
+/* ---------- dialogs ---------- */
+/* Up to 720 px every dialog is a bottom sheet; from 721 px item and picker are wide, forms and colors narrow.
+   Inside dialogs (on --s2) control borders are lifted to 4:1. vh first: dvh needs Chromium 108. */
+dialog{--line-input:rgb(255 255 255 / .48);padding:0;border:0;color:var(--fg);background:rgb(20 26 33 / .88);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float),var(--edge);overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:rgb(4 6 9 / .66);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+dialog.sheet,dialog.center{width:100%;max-width:100%;margin:auto 0 0;max-height:92vh;max-height:92dvh;border-radius:var(--r-l) var(--r-l) 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+.dialog-close{position:sticky;top:8px;z-index:3;display:flex;margin:8px 8px -52px auto;background:var(--s3);border-color:transparent;color:var(--fg)}
+.detail,.pick,.palette-pick,.small-form{padding:var(--sp-5) var(--sp-4)}
+dialog h2{text-wrap:balance;padding-right:52px;font:650 1.375rem/1.2 var(--font-display);letter-spacing:-.01em;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.detail-meta{display:flex;align-items:center;gap:var(--sp-2);margin-top:6px;font-size:var(--t-sm);color:var(--fg2)}
+.rarity-dot{width:9px;height:9px;flex:none;background:var(--rarity);transform:rotate(45deg)}
+/* Skin renders are 512 x 256: shown at most 1:1 in CSS px, and the art never pushes the actions below the fold. */
+.detail-art{display:grid;place-items:center;aspect-ratio:16/9;max-height:min(34vh,260px);width:100%;margin-top:var(--sp-4);border-radius:var(--r-l) var(--r-l) 0 0;overflow:hidden;background:rgb(255 255 255 / .04)}
+.detail-art .item-image{width:86%;height:86%;max-width:512px;max-height:100%;object-fit:contain;filter:drop-shadow(0 12px 10px rgb(0 0 0 / .45))}
+.detail section{margin-top:var(--sp-5)}
+.detail h3{margin-bottom:var(--sp-2);font-size:var(--t-sm);font-weight:600;color:var(--fg2)}
+.legend{list-style:none;padding:0;margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:var(--t-sm);color:var(--fg2)}
+.legend i{display:inline-block;width:10px;height:10px;margin-right:6px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .18)}
+.legend span{color:var(--fg3);font-variant-numeric:tabular-nums}
+.detail-price p{font-size:.9375rem;color:var(--fg2);margin-bottom:var(--sp-3)}
+.detail-price .price{color:var(--fg)}
+.detail-price .field{max-width:260px}
+.detail-price .hint{margin-top:var(--sp-2);font-size:var(--t-sm);color:var(--fg2)}
+.detail-price .hint:empty{display:none}
+/* The two actions stay on screen at the bottom of the sheet while the details scroll. */
+.detail-actions{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2);margin:var(--sp-4) calc(var(--sp-4) * -1) calc(var(--sp-5) * -1);padding:var(--sp-3) var(--sp-4) calc(var(--sp-3) + env(safe-area-inset-bottom,0px));background:var(--solid-2);box-shadow:0 -1px 0 var(--line)}
+.detail-actions .button{padding:0 12px}
+.detail-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2);margin-top:var(--sp-4);font-size:var(--t-sm)}
+.detail-links .link{display:inline-flex;align-items:center;min-height:44px}
+.pick .search-field{margin:var(--sp-4) 0 var(--sp-2)}
+.pick>.button.tertiary{margin-bottom:var(--sp-2)}
+.picker-grid{margin-top:var(--sp-1)}
+.paint-grid{list-style:none;padding:0;margin-top:var(--sp-4);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.paint-chip{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;width:100%;aspect-ratio:4/3;min-height:64px;padding:8px 10px;border-radius:var(--r-s);background:var(--c);font-size:var(--t-xs);font-weight:650;line-height:1.15;text-align:left}
+.paint-chip[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:2px}
+.paint-chip[aria-pressed=true]:focus-visible{outline-offset:-2px}
+.palette-extra{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-top:var(--sp-4)}
+.palette-extra .button[aria-pressed=true]{border-color:var(--fg)}
+.custom-color{position:relative;overflow:hidden}
+.custom-color input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.custom-color:focus-within{outline:2px solid var(--accent-text);outline-offset:2px}
+.small-form>p{margin-top:var(--sp-2);color:var(--fg2);font-size:.9375rem}
+.small-form .field{margin-top:var(--sp-4)}
+.small-form .field-error,.small-form .hint{margin-top:var(--sp-2)}
+.small-form .hint{font-size:var(--t-sm);color:var(--fg2)}
+.form-actions{display:flex;justify-content:flex-end;margin-top:var(--sp-4)}
+
+/* ---------- toast ---------- */
+/* Top of the screen under the sticky header: it never covers «Подобрать» or the tab bar. */
+.toast{position:fixed;left:50%;top:calc(var(--header) + 8px);z-index:30;display:flex;align-items:center;gap:var(--sp-3);width:max-content;max-width:calc(100% - 32px);min-height:48px;padding:6px var(--sp-4);border-radius:var(--r-l);border:var(--pane-border);background:rgb(34 42 52 / .8);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--float),var(--edge);font-size:.9375rem;line-height:1.35;opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-8px)}
+.toast.has-action{padding-right:6px}
+.toast p{padding:6px 0}
+.toast.visible{opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,0)}
+.toast-action{flex:none;min-height:44px;padding:0 12px;border-radius:var(--r-s);color:var(--accent-text);font-weight:650;white-space:nowrap}
+.toast-action:active{background:var(--s2)}
+.toast-action:focus-visible{outline-offset:-2px}
+
+/* ---------- launch splash ---------- */
+/* Shown by boot.js before the app code loads; stage.js lets it leave after the first render. */
+#launch-splash:not([hidden]){position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:grid;place-items:center;background:var(--bg);pointer-events:none}
+#launch-splash::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;background:radial-gradient(60% 42% at 50% 44%,rgb(255 104 72 / .26),transparent 70%)}
+.launch-lockup{position:relative;display:grid;justify-items:center;gap:6px}
+.launch-mark{width:88px;height:88px;border-radius:22px;box-shadow:0 18px 44px -12px rgb(255 104 72 / .7)}
+.launch-chips{display:flex;gap:2px;width:132px;height:8px;margin:var(--sp-3) 0 var(--sp-2);border-radius:4px;overflow:hidden}
+.launch-chips i{background:var(--accent);flex:3 1 0;transform-origin:left center}
+.launch-chips i:nth-child(2){flex-grow:2;background:var(--fg)}
+.launch-chips i:nth-child(3){flex-grow:1;background:#3fb8c6}
+.launch-word{font:800 1.875rem/1 var(--font-display);letter-spacing:-.03em;transform:skewX(-9deg)}
+.launch-by{font-size:var(--t-xs);color:var(--fg3)}
+
+/* ---------- accessories ---------- */
+/* «Аксессуары» in the builder (between the slots and the settings), the place picker and the catalog tabs.
+   Places are square glass tiles: four stickers, a hairline, then the charm as a ring (shape tells the kind). */
+.accessories{display:grid;gap:var(--sp-4);padding:var(--sp-4);border-radius:var(--r-l);background:var(--s1);border:var(--pane-border);box-shadow:var(--edge);min-width:0}
+.acc-head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px var(--sp-3)}
+.acc-head h2{grid-column:1;font:650 var(--t-lg)/1.2 var(--font-display)}
+.acc-line{grid-column:1;font-size:var(--t-sm);color:var(--fg2);overflow-wrap:anywhere}
+.acc-head>.button{grid-column:2;grid-row:1/3}
+.accessories.is-empty .acc-head{grid-template-columns:minmax(0,1fr)}
+.acc-panel{display:grid;gap:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--line)}
+.acc-status{display:flex;align-items:center;gap:var(--sp-2);min-height:48px;color:var(--fg2);font-size:var(--t-sm)}
+.acc-status svg{color:var(--fg3)}
+.acc-controls{display:grid;gap:var(--sp-3)}
+.acc-controls .seg button{padding:0 6px}
+.acc-limit{display:grid;gap:var(--sp-2)}
+.acc-run{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2)}
+.acc-run>.button.secondary{flex:1 1 auto}
+.acc-note p+p{margin-top:4px}
+.acc-rows{list-style:none;padding:0;display:grid;gap:var(--sp-2)}
+.acc-row{display:grid;gap:var(--sp-3);min-width:0;padding:var(--sp-3);border-radius:var(--r-s);background:rgb(255 255 255 / .035);border:1px solid var(--line)}
+.acc-weapon{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.acc-weapon-art{position:relative;isolation:isolate;display:grid;place-items:center;width:76px;aspect-ratio:16/10;flex:none;border-radius:var(--r-chip);overflow:hidden;background:rgb(255 255 255 / .04)}
+.acc-weapon-art::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(82% 96% at 50% 108%,var(--tint,#6e717b),transparent 72%);opacity:.38}
+.acc-weapon-art .item-image{width:90%;height:90%;object-fit:contain}
+.acc-weapon-art .image-label{display:none}
+.acc-weapon-text{display:grid;gap:1px;min-width:0}
+.acc-weapon-text strong{font-size:.9375rem;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+.acc-cost{font-size:var(--t-xs);color:var(--fg2);font-variant-numeric:tabular-nums}
+/* Four sticker places, a hairline, the charm. Tracks grow from 44 to 60 px and stop, so wide rows stay compact. */
+.acc-places{display:grid;grid-template-columns:repeat(4,minmax(44px,60px)) 1px minmax(44px,60px);gap:4px 6px;align-items:center}
+.acc-cap{grid-row:1;grid-column:1/5;font-size:12px;color:var(--fg3);line-height:1.2}
+.acc-cap.charm-cap{grid-column:6;white-space:nowrap}
+.acc-sep{grid-row:2;align-self:stretch;width:1px;background:var(--line)}
+.acc-place{grid-row:2;position:relative;isolation:isolate;display:grid;place-items:center;width:100%;aspect-ratio:1/1;min-height:44px;border-radius:var(--r-s);overflow:hidden;background:rgb(255 255 255 / .04);border:1px solid var(--line-input);color:var(--fg2)}
+.acc-place.filled{border-color:rgb(255 255 255 / .16);box-shadow:var(--edge);background:rgb(255 255 255 / .07)}
+.acc-place.filled::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;z-index:-1;background:radial-gradient(80% 80% at 50% 100%,var(--tint,#6e717b),transparent 75%);opacity:.5}
+.acc-place.is-charm{border-radius:50%}
+.acc-place.is-locked{border-color:var(--accent-text);box-shadow:inset 0 0 0 1px var(--accent-text)}
+/* The art is 2:1 with the sticker in the middle square, so cover crops only empty margins. */
+.acc-place .item-image{width:100%;height:100%;object-fit:cover}
+.acc-place .image-label{padding:2px;font-size:10px}
+.acc-place .image-label span,.acc-place .image-label small{display:none}
+.acc-lock{position:absolute;top:2px;right:2px;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--solid-3);color:var(--accent-text)}
+.acc-place.is-charm .acc-lock{top:4px;right:4px}
+.acc-more{display:flex;justify-content:center}
+.acc-row-tools{display:flex;justify-content:flex-end;margin:-6px -4px -6px 0}
+/* Summary: skins and accessories under the total, each with its own limit line. */
+.sum-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2);font-size:var(--t-sm);color:var(--fg2)}
+.sum-row b{font:600 var(--t-md)/1.2 var(--font-display);color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sum-row.acc{margin-top:var(--sp-1);padding-top:var(--sp-2);border-top:1px solid var(--line)}
+.saved-acc{font-size:var(--t-sm);color:var(--fg2)}
+/* Picker sheet and catalog cards for stickers and charms. */
+.acc-pick-tools{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);margin-top:var(--sp-4)}
+.acc-pick-hint{margin-top:var(--sp-2)}
+.acc-pick .check{margin-top:var(--sp-2)}
+.acc-pick .search-field{margin-top:var(--sp-2)}
+.item-art.extra-art{aspect-ratio:4/3}
+.item-art.extra-art .item-image{width:100%;height:100%;object-fit:cover}
+.extra-card .match{margin-top:0}
+.extra-card.is-current{border-color:var(--fg)}
+.current-tag{color:var(--fg)}
+.catalog-tabs{max-width:420px;margin:calc(var(--sp-2) * -1) 0 var(--sp-4)}
+.detail-actions.single{grid-template-columns:minmax(0,1fr)}
+
+/* ---------- phones only ---------- */
+/* Under 360 px: template chips in one column, the banner placeholder drops its size line, and «Мои сеты» in the
+   header keeps its icon while the label stays for screen readers only. */
+@media (max-width:359px){
+  .choice-grid{grid-template-columns:minmax(0,1fr)}
+  .ad-size{display:none}
+  .saved-link span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+/* Up to 379 px the dock sits 8 px from the edges with 4 px padding, so «Конструктор» fits its tab at 320 and 360. */
+@media (max-width:379px){
+  .tabbar{left:8px;right:8px;padding:0 4px}
+  .tabbar::before{left:4px;width:calc((100% - 8px) / 4)}
+  .tabbar span{padding:0;letter-spacing:-.02em}
+}
+
+/* ---------- tablet and up ---------- */
+@media (min-width:721px){
+  :root{--gutter:24px;--header:64px}
+  html{scroll-padding-bottom:8px}
+  body{padding-bottom:0}
+  .tabbar{display:none}
+  .topnav{display:flex;align-items:center;gap:var(--sp-1);margin-right:auto}
+  .brand{margin-right:var(--sp-4)}
+  .topnav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;white-space:nowrap;border-radius:var(--r-s);color:var(--fg2);font-weight:600;font-size:.9375rem}
+  .topnav a[aria-current=page]{color:var(--fg);background:rgb(255 255 255 / .1);box-shadow:var(--edge),inset 0 -2px 0 var(--accent)}
+  main.shell{padding-top:var(--sp-5)}
+  .page-head{margin-bottom:var(--sp-6)}
+  .page-head h1,.studio-title h1{font-size:var(--t-3xl)}
+  .section-head h2{font-size:var(--t-xl)}
+  .actions{display:flex;flex-wrap:wrap}
+  .rail-controls .icon-button{display:inline-flex}
+  .filters{grid-template-columns:minmax(220px,2fr) repeat(3,minmax(0,1fr))}
+  .catalog-filters,.set-filters{grid-template-columns:minmax(220px,2fr) repeat(4,minmax(0,1fr))}
+  .extra-filters{grid-template-columns:minmax(220px,2fr) repeat(2,minmax(0,1fr))}
+  .acc-controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:var(--sp-3) var(--sp-4)}
+  .acc-charm{align-self:center}
+  .acc-rows{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+  .filters .search-field{grid-column:auto;align-self:end}
+  .set-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .set-grid.rail{grid-auto-columns:calc((100% - 12px) / 2)}
+  .item-grid.rail{grid-auto-columns:calc((100% - 36px) / 4)}
+  .item-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--sp-3)}
+  .slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .slot-rows{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  .slot-run,.slot-run-toggle{grid-column:1/-1}
+  .stage-items,.stage-items.count-3{grid-template-columns:repeat(3,minmax(0,1fr));min-height:240px}
+  .stage-items.count-1{grid-template-columns:minmax(0,1fr)}
+  .stage-items.count-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .stage-items.count-3 .stage-item:first-child{grid-column:auto}
+  .stage-item .item-image,.stage-items.count-3 .stage-item:first-child .item-image,.stage-items.count-2 .item-image{height:160px;width:100%}
+  .stage-items.count-1 .item-image{height:200px;width:70%}
+  /* Settings: two columns of fieldsets under the slots. */
+  .settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-6) var(--sp-6);padding:var(--sp-5)}
+  .settings>h2,.save-row{grid-column:1/-1}
+  .group+.group{padding-top:0;border-top:0}
+  .settings .group:nth-of-type(n+3){padding-top:var(--sp-5);border-top:1px solid var(--line)}
+  .saved-list,.video-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio-head{grid-template-columns:minmax(0,1fr) minmax(280px,auto);align-items:end;column-gap:var(--sp-4)}
+  .studio-title{grid-column:1;grid-row:1}
+  .studio-actions{grid-column:2;grid-row:1;justify-content:flex-end}
+  .name-field{grid-column:1;grid-row:2}
+  .side-seg{grid-column:2;grid-row:2}
+  .ad{max-width:720px;margin-left:auto;margin-right:auto}
+  .ad-contact{margin-bottom:0}
+  .hero{gap:var(--sp-5)}
+  dialog.sheet,dialog.center{margin:auto;max-height:88vh;max-height:88dvh;border-radius:var(--r-l);padding-bottom:0}
+  dialog.sheet{width:min(760px,calc(100% - 48px))}
+  dialog.center{width:min(480px,calc(100% - 48px))}
+  .detail,.pick,.palette-pick,.small-form{padding:var(--sp-6)}
+  .detail-actions{margin:var(--sp-5) calc(var(--sp-6) * -1) calc(var(--sp-6) * -1);padding:var(--sp-4) var(--sp-6)}
+  .picker-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .paint-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .install{grid-template-columns:64px minmax(0,1fr)}
+  .contact-list{display:flex;flex-wrap:wrap}
+  .contact-list .button{width:auto}
+  .install>img{width:64px;height:64px}
+}
+
+/* ---------- desktop ---------- */
+@media (min-width:1081px){
+  .ad{max-width:660px}
+  /* Copy and actions on the left, the showcase on the right across both rows. */
+  .hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto;align-content:center;column-gap:var(--sp-7);row-gap:var(--sp-5);padding:var(--sp-4) 0}
+  .hero-copy{grid-column:1;grid-row:1;align-self:end}
+  .hero>.actions{grid-column:1;grid-row:2;align-self:start}
+  .showcase{grid-column:2;grid-row:1/3;max-width:none}
+  .set-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* Desktop: the rail stays inside the grid (4 px room for focus rings, matched by scroll-padding). */
+  .set-grid.rail,.item-grid.rail{padding:6px 4px 12px;margin:-6px -4px -12px;scroll-padding-inline:4px}
+  .set-grid.rail{grid-auto-columns:calc((100% - 24px) / 3)}
+  .item-grid.rail{grid-auto-columns:calc((100% - 60px) / 6)}
+  .page-catalog .item-grid,.page-saved .item-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .picker-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .footer{grid-template-columns:auto 1fr;align-items:center}
+  .footer-links{justify-content:flex-end}
+  /* Builder: work column (showroom, slots, settings) and a sticky 360 px side column (summary and note). */
+  .studio{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-areas:"head head" "stage side" "slots side" "settings side";gap:var(--sp-5) var(--sp-6);align-items:start}
+  .studio-head{grid-area:head;grid-template-columns:auto minmax(200px,1fr) minmax(260px,auto) auto}
+  .studio-title,.name-field,.side-seg,.studio-actions{grid-row:1}
+  .name-field{grid-column:2}
+  .side-seg{grid-column:3}
+  .studio-actions{grid-column:4}
+  .stage{grid-area:stage}
+  .slots{grid-area:slots}
+  .settings{grid-area:settings}
+  .studio{grid-template-areas:"head head" "stage side" "slots side" "acc side" "settings side"}
+  .accessories{grid-area:acc;padding:var(--sp-5)}
+  .studio-side{grid-area:side;display:grid;gap:var(--sp-4);position:sticky;top:calc(var(--header) + 8px);align-self:start}
+  .stage-items,.stage-items.count-3{min-height:280px}
+  .stage-item .item-image,.stage-items.count-3 .stage-item:first-child .item-image,.stage-items.count-2 .item-image{height:190px}
+  .stage>.chips{height:52px}
+  .slot-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* ---------- hover only where hover exists ---------- */
+@media (hover:hover) and (pointer:fine){
+  .button.primary:hover:not(:disabled){background:var(--accent-hi)}
+  .button.secondary:hover:not(:disabled),.icon-button:hover:not(:disabled):not([aria-disabled=true]){background:rgb(255 255 255 / .15)}
+  .preset:hover,.slot-row-pick:hover{background:var(--s3)}
+  /* --s3 under the video meta line (--fg3) measured 4.1:1; a white wash keeps it at 6:1. */
+  .video-row:hover{background:rgb(255 255 255 / .08)}
+  .acc-place:hover{border-color:var(--fg2)}
+  .button.tertiary:hover,.link-quiet:hover,.back-link:hover,.saved-link:hover,.topnav a:hover,.footer-links a:hover{color:var(--fg)}
+  .button.tertiary:hover span,.link-quiet:hover{text-decoration:underline;text-underline-offset:3px}
+  .item-card:hover,.set-card:hover,.saved-card:hover,.more-card:hover{border-color:rgb(255 255 255 / .2)}
+  .item-card:hover .item-image,.slot-art:hover .item-image{transform:scale(1.06)}
+  .choice span:hover{border-color:var(--fg2)}
+  .seg button:hover:not([aria-pressed=true]){color:var(--fg)}
+  .set-card.has-third:hover .set-visual{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .set-card.has-third:hover .set-art.third{display:grid}
+}
+/* :has() is Chromium 105+; kept in its own rule so older engines drop only this line. */
+@media (hover:hover) and (pointer:fine){
+  .slot:has(.slot-art:hover){background:var(--s2)}
+}
+
+/* ---------- motion: answers to actions, off when reduced motion is asked for ---------- */
+@media (prefers-reduced-motion:no-preference){
+  .button,.icon-button,.item-card,.slot-art,.slot-row-pick,.video-row,.paint,.paint-chip,.preset,.choice span,.seg button,.set-item-toggle,.toast-action,.tabbar a,.saved-link{transition:transform var(--d-1) var(--ease-out),background-color var(--d-1) var(--ease-out),border-color var(--d-1) var(--ease-out),color var(--d-1) var(--ease-out)}
+  .button:active:not(:disabled),.icon-button:active:not(:disabled),.paint:active,.paint-chip:active,.preset:active,.choice:active span,.seg button:active,.set-item-toggle:active,.toast-action:active{transform:scale(.97)}
+  .item-card:active,.slot-art:active,.slot-row-pick:active,.video-row:active{transform:scale(.985)}
+  .toast{transition:opacity var(--d-2) var(--ease-out),transform var(--d-2) var(--ease-out),visibility 0s linear var(--d-2)}
+  .toast.visible{transition-delay:0s}
+  .meter i{transition:transform 300ms var(--ease-out)}
+  .ad-link{transition:opacity 300ms linear}
+  .item-image{animation:skin-in var(--d-2) var(--ease-out) both}
+  dialog[open]{animation:sheet-in var(--d-3) var(--ease-sheet) both}
+  dialog[open]::backdrop{animation:fade-in var(--d-3) var(--ease-out) both}
+  dialog.closing{animation:sheet-out 180ms var(--ease-exit) both}
+  dialog.closing::backdrop{animation:fade-out 160ms var(--ease-exit) both}
+  /* Home entrance: copy rises, chips settle one by one, the skin slides in over them. */
+  .hero.enter .hero-copy{animation:rise-in var(--d-4) var(--ease-out) both}
+  .hero.enter .showcase-bench .chips i{animation:chip-in 420ms var(--ease-out) both}
+  .hero.enter .showcase-bench .chips i:nth-child(1){animation-delay:80ms}
+  .hero.enter .showcase-bench .chips i:nth-child(2){animation-delay:160ms}
+  .hero.enter .showcase-bench .chips i:nth-child(3){animation-delay:240ms}
+  .hero.enter .showcase-float{animation:art-in 760ms cubic-bezier(.16,1,.3,1) 220ms both}
+  .hero.enter .showcase-info,.hero.enter .showcase-ticks,.hero.enter>.actions{animation:rise-in var(--d-4) var(--ease-out) 320ms both}
+  /* The skin floats a little; the chips repaint and the caption swaps when the skin changes. */
+  .showcase-art{animation:float 7s ease-in-out infinite}
+  .showcase-bench .chips i{transition:background-color 520ms var(--ease-out)}
+  .showcase-text{transition:opacity 160ms linear,transform 160ms var(--ease-out)}
+  .showcase-text.swap{opacity:0;transform:translateY(4px)}
+  .showcase.playing .tick[aria-current=true] b{animation:tick var(--showcase-ms,5200ms) linear both}
+  .showcase.paused .tick[aria-current=true] b{animation-play-state:paused}
+  /* The page light drifts slowly and crossfades when the palette changes. */
+  #aura i{transition:opacity 900ms linear;animation:aura-drift 26s ease-in-out infinite alternate}
+  #aura i:nth-child(2){animation-direction:alternate-reverse}
+  /* Lists arrive one card after another when a page opens (the class is set only on a route change). */
+  .enter .item-grid>li,.enter .set-grid>*,.enter .saved-list>li,.enter .video-list>li,.enter .slot-grid>li{animation:card-in var(--d-4) var(--ease-out) both;animation-delay:calc(var(--n,10) * 32ms + 60ms)}
+  .tabbar::before{transition:transform 360ms var(--ease-out),opacity var(--d-2) linear}
+  .item-image{transition:transform var(--d-3) var(--ease-out)}
+  .item-card,.set-card,.saved-card,.more-card{transition:transform var(--d-1) var(--ease-out),border-color var(--d-2) var(--ease-out)}
+  /* After «Подобрать» the showroom deals the skins in. */
+  .stage.reveal .stage-item{animation:deal-in 520ms cubic-bezier(.16,1,.3,1) both}
+  .stage.reveal .stage-item:nth-child(2){animation-delay:90ms}
+  .stage.reveal .stage-item:nth-child(3){animation-delay:180ms}
+  .acc-place{transition:transform var(--d-1) var(--ease-out),background-color var(--d-1) var(--ease-out),border-color var(--d-1) var(--ease-out)}
+  .acc-place:active{transform:scale(.95)}
+  .acc-rows.reveal .acc-place.filled{animation:slot-fill var(--d-3) var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
+  .slot.fill .slot-art .item-image,.slot.fill .slot-name{animation:slot-fill var(--d-3) var(--ease-out) both;animation-delay:calc(var(--i,0) * 35ms)}
+  .launch-mark{animation:mark-in 520ms var(--ease-spring) both}
+  .launch-chips i{animation:wipe-in 420ms var(--ease-out) both}
+  .launch-chips i:nth-child(1){animation-delay:240ms}
+  .launch-chips i:nth-child(2){animation-delay:330ms}
+  .launch-chips i:nth-child(3){animation-delay:420ms}
+  .launch-word{animation:word-in 460ms var(--ease-out) 300ms both}
+  .launch-by{animation:fade-in 360ms linear 520ms both}
+  #launch-splash::before{animation:fade-in 700ms linear both}
+  #launch-splash.leaving{animation:splash-out 420ms var(--ease-exit) both}
+  #launch-splash.leaving .launch-lockup{animation:lockup-out 420ms var(--ease-exit) both}
+}
+@keyframes skin-in{from{opacity:0}to{opacity:1}}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes fade-out{from{opacity:1}to{opacity:0}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes dialog-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.98)}}
+@keyframes sheet-in{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
+@keyframes sheet-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(32px)}}
+@keyframes rise-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes chip-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes art-in{from{opacity:0;transform:translate3d(12%,0,0) rotate(4deg)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-7px,0)}}
+@keyframes tick{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes aura-drift{from{transform:translate3d(-2%,-1.5%,0) scale(1)}to{transform:translate3d(2.5%,2%,0) scale(1.08)}}
+@keyframes card-in{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes deal-in{from{opacity:0;transform:translateY(18px) scale(.9) rotate(4deg)}to{opacity:1;transform:none}}
+@keyframes slot-fill{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes splash-out{from{opacity:1}to{opacity:0}}
+@keyframes lockup-out{from{transform:none}to{transform:scale(1.12)}}
+@keyframes mark-in{from{opacity:0;transform:scale(.6) rotate(-14deg)}to{opacity:1;transform:none}}
+@keyframes wipe-in{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes word-in{from{opacity:0;transform:translateY(12px) skewX(-9deg)}to{opacity:1;transform:skewX(-9deg)}}
+@media (min-width:721px) and (prefers-reduced-motion:no-preference){
+  dialog[open]{animation:dialog-in var(--d-3) var(--ease-out) both}
+  dialog.closing{animation:dialog-out 160ms var(--ease-exit) both}
+}
+
+/* Stagger index for lists that arrive on a route change; from the 11th card on, all come together. */
+.enter :nth-child(1){--n:0}
+.enter :nth-child(2){--n:1}
+.enter :nth-child(3){--n:2}
+.enter :nth-child(4){--n:3}
+.enter :nth-child(5){--n:4}
+.enter :nth-child(6){--n:5}
+.enter :nth-child(7){--n:6}
+.enter :nth-child(8){--n:7}
+.enter :nth-child(9){--n:8}
+.enter :nth-child(10){--n:9}
+
+/* A sheet blurs what is behind it; with the page light drifting, that blur is redrawn on every frame (28 fps on a
+   weak phone). The light stands still while a dialog is open. :has() is Chromium 105+, older engines keep drifting. */
+body:has(dialog[open]) #aura i{animation-play-state:paused}
+
+/* ---------- older Chromium WebViews (floor: 80, docs/DESIGN.md) ---------- */
+/* :focus-visible is Chromium 86+: 83 to 85 get the ring on :focus instead (80 to 82 have no way to ask). */
+@supports not selector(:focus-visible){:focus{outline:2px solid var(--accent-text);outline-offset:2px}}
+/* overflow-x:clip (on html, see base) is Chromium 90+: without it the showcase skin would widen the page. */
+@supports not (overflow-x:clip){html{overflow-x:hidden}}
+/* aspect-ratio is Chromium 88+: fixed heights keep tiles and the banner from collapsing. */
+@supports not (aspect-ratio:1/1){
+  .item-art,.slot-art{height:120px}
+  .acc-place{height:48px}
+  .acc-weapon-art{height:48px}
+  .ad-frame{height:33vw;max-height:260px}
+  .detail-art{height:min(34vh,240px)}
+  .saved-thumbs span{height:45px}
+  .paint-chip{min-height:72px}
+  .showcase-bench .chips{height:40vw;max-height:272px}
+  .showcase-art{height:52vw;max-height:354px}
+}
+
+/* ---------- privacy.html (legacy markup owned by the docs page) ---------- */
+.privacy-bar{position:sticky;top:0;z-index:20;background:rgb(9 13 18 / .74);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 1px 0 var(--line)}
+.privacy-bar .top{height:var(--header);display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.privacy-bar~main.shell,.privacy-bar+main{padding-bottom:var(--sp-7)}
+/* :has() is Chromium 105+; older engines keep the tab-bar padding here, which only adds space. */
+body:has(.privacy-bar){padding-bottom:0}
+.button.ghost{background:rgb(255 255 255 / .08);border-color:rgb(255 255 255 / .2);color:var(--fg);min-height:44px;font-size:var(--t-sm)}
+.page-heading{margin:var(--sp-5) 0 var(--sp-5)}
+.page-heading .eyebrow{font-size:var(--t-sm);color:var(--fg3)}
+.page-heading h1{margin-top:var(--sp-1);font:700 var(--t-2xl)/1.15 var(--font-display);letter-spacing:-.02em;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.page-heading p{margin-top:var(--sp-2);color:var(--fg2);max-width:60ch}
+.readable{max-width:66ch;padding:var(--sp-5) var(--sp-4);border-radius:var(--r-l);background:var(--s1)}
+.readable h2{margin:var(--sp-6) 0 var(--sp-2);font:650 var(--t-lg)/1.25 var(--font-display)}
+.readable h2:first-child{margin-top:0}
+.readable p,.readable li{color:var(--fg2);line-height:1.6}
+.readable p+p{margin-top:var(--sp-3)}
+.readable ul{padding-left:20px;display:grid;gap:var(--sp-2)}
+.under{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+footer .footer>a{color:var(--fg2);min-height:44px;display:inline-flex;align-items:center}
+@media (min-width:721px){.readable{padding:var(--sp-6)}.page-heading h1{font-size:var(--t-3xl)}}
